@@ -18,7 +18,7 @@ Use the official shadcn CLI against the existing project (no new scaffold). Foll
    - Base color: **Neutral**
    - Theming: **CSS variables**
    - Other prompts: CLI defaults (style/new-york, RSC, Lucide, `@/*` aliases already present)
-2. Run `npx shadcn@latest add button card input`
+2. Run `npx shadcn@latest add button card input dropdown-menu`
 3. Install `next-themes` and wire dark mode per shadcn docs
 
 ## Files & layout
@@ -32,14 +32,16 @@ Use the official shadcn CLI against the existing project (no new scaffold). Foll
 | `components/ui/card.tsx` | Card |
 | `components/ui/input.tsx` | Input |
 | `components/theme-provider.tsx` | Client wrapper around `next-themes` `ThemeProvider` |
-| `components/mode-toggle.tsx` | Client light/dark/system toggle (uses Button + Lucide icons) |
+| `components/mode-toggle.tsx` | Client dropdown: Light / Dark / System (Button + `dropdown-menu` + Lucide icons) |
+| `components/ui/dropdown-menu.tsx` | Peer UI added for the mode toggle |
 | `app/layout.tsx` | Wrap body with `ThemeProvider`; `html` gets `suppressHydrationWarning`; `attribute="class"`, `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange` |
 
 ## Dark mode
 
 - Class-based theming via `next-themes` (`attribute="class"`).
 - Default theme: system preference.
-- Mode toggle component placed in the root layout (corner control) so it is available app-wide without changing page content otherwise.
+- Mode toggle: shadcn-style dropdown (Light / Dark / System), fixed in a corner of the root layout so it is available app-wide without changing page content otherwise.
+- Add `dropdown-menu` via CLI as a dependency of the toggle.
 - No flash of wrong theme: rely on `suppressHydrationWarning` on `<html>` and `next-themes` defaults.
 
 ## Dependencies (expected)
@@ -50,7 +52,7 @@ Use the official shadcn CLI against the existing project (no new scaffold). Foll
 ## Out of scope
 
 - Redesigning or restyling product pages beyond wiring the provider and a discrete mode toggle
-- Adding components beyond `button`, `card`, `input` (and any peer UI pieces the CLI adds for the toggle, e.g. `dropdown-menu` if used)
+- Adding components beyond `button`, `card`, `input`, and `dropdown-menu`
 - Custom brand palette beyond Neutral
 - Monorepo / alternate templates
 
