@@ -1,0 +1,31 @@
+---
+alwaysApply: true
+---
+# shadcn/ui
+
+This project uses [shadcn/ui](https://ui.shadcn.com) for **all** UI elements. Do not introduce alternative component libraries (MUI, Chakra, Ant Design, etc.) or hand-roll primitives that shadcn already provides (Button, Input, Dialog, Card, etc.).
+
+## Initialization
+
+If shadcn is not set up (no [components.json](mdc:components.json) at the project root), initialize it before adding components:
+
+```bash
+npx shadcn@latest init
+```
+
+## Adding components
+
+Add official shadcn components with the CLI rather than copying markup by hand:
+
+```bash
+npx shadcn@latest add button
+npx shadcn@latest add card dialog input
+```
+
+Prefer composing existing shadcn primitives and project wrappers over custom one-off UI.
+
+## Usage
+
+- Import from the generated UI path (typically `@/components/ui/...` after init).
+- Style with the project's Tailwind tokens and shadcn CSS variables; avoid conflicting design systems.
+- When a needed pattern exists in shadcn, use or extend it instead of building from scratch.
