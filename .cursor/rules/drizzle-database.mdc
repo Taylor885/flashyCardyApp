@@ -1,0 +1,37 @@
+---
+alwaysApply: true
+---
+# Drizzle database access
+
+All database interactions **must** go through Drizzle ORM using this project's schema and `db` client. Do not use raw SQL strings, alternate ORMs, or ad-hoc Neon/`pg` queries for application data access.
+
+## Source of truth
+
+- Schema and relations: [lib/db/schema.ts](mdc:lib/db/schema.ts)
+- DB client: [lib/db/index.ts](mdc:lib/db/index.ts) (`import { db } from "@/lib/db"` or the project's equivalent path)
+
+Define or change tables, columns, indexes, and relations only in the schema file. Apply schema changes with Drizzle Kit migrations — do not invent parallel table definitions elsewhere.
+
+## Queries
+
+- Read/write with Drizzle query builders or the relational query API on `db` (e.g. `db.select()`, `db.insert()`, `db.update()`, `db.delete()`, `db.query.*`).
+- Import table definitions from the schema (`decks`, `cards`, etc.) — do not hard-code table/column names as strings outside the schema.
+- Prefer typed Drizzle helpers (`eq`, `and`, `desc`, …) from `drizzle-orm` for filters and ordering.
+
+```typescript
+// ❌ BAD — raw SQL / bypassing schema
+await sql`SELECT * FROM decks WHERE user_id = ${userId}`;
+
+// ✅ GOOD — Drizzle + schema
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { decks } from "@/lib/db/schema";
+
+await db.select().from(decks).where(eq(decks.userId, userId));
+```
+
+## Do not
+
+- Query with `@neondatabase/serverless` `sql` tagged templates (or similar) for app CRUD
+- Introduce Prisma, Kysely, TypeORM, or other data layers
+- Duplicate schema types manually instead of inferring from Drizzle tables

@@ -1,0 +1,71 @@
+---
+alwaysApply: true
+---
+# Data access: Server Components, Server Actions, Zod
+
+## Reads
+
+**Retrieve** application data only from **React Server Components** (or server-only modules they call). Do not fetch owned database data from Client Components via `fetch` to ad-hoc API routes, client-side ORM calls, or browser Drizzle usage.
+
+```typescript
+// ✅ GOOD — Server Component loads data
+// app/decks/page.tsx
+import { auth } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { decks } from "@/lib/db/schema";
+
+export default async function DecksPage() {
+  const { userId } = await auth();
+  if (!userId) return null;
+  const rows = await db.select().from(decks).where(eq(decks.userId, userId));
+  return <DeckList decks={rows} />;
+}
+```
+
+## Writes
+
+**Inserts, updates, and deletes** must go through **Next.js Server Actions** (`"use server"`). Do not mutate the database from Client Components, Route Handlers used as a general CRUD API, or inline mutations in Server Components outside of actions.
+
+## Validation (Zod)
+
+All data validation uses **Zod**. Every Server Action argument must:
+
+1. Be a typed object (or primitives) — **never** type the action input as `FormData`
+2. Be parsed/validated with a Zod schema before any DB work (`schema.parse` / `safeParse`)
+
+Infer TypeScript types from schemas with `z.infer<typeof schema>` when practical.
+
+```typescript
+// ❌ BAD — FormData as the action contract; no Zod
+export async function createDeck(formData: FormData) {
+  const title = formData.get("title");
+  // ...
+}
+
+// ✅ GOOD — typed payload + Zod
+"use server";
+
+import { z } from "zod";
+
+const createDeckSchema = z.object({
+  title: z.string().min(1),
+  description: z.string().optional(),
+});
+
+export type CreateDeckInput = z.infer<typeof createDeckSchema>;
+
+export async function createDeck(input: CreateDeckInput) {
+  const data = createDeckSchema.parse(input);
+  // Drizzle insert using `data` …
+}
+```
+
+If a form yields `FormData` in the client, map it to a typed object **before** calling the action (or parse known fields into an object, then Zod-validate that object inside the action). The Server Action’s public parameter type must not be `FormData`.
+
+## Do not
+
+- Load DB data in Client Components
+- Mutate DB outside Server Actions
+- Accept unvalidated action payloads or use `FormData` as the Server Action parameter type
+- Skip Zod in favor of manual `typeof` / ad-hoc checks for action input

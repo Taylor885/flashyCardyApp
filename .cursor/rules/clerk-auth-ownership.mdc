@@ -1,0 +1,44 @@
+---
+alwaysApply: true
+---
+# Clerk auth and data ownership
+
+All authentication is handled by **Clerk** (`@clerk/nextjs`). Do not introduce alternate auth providers, custom session stores, or DIY JWT/cookie auth.
+
+## Identity
+
+- Resolve the current user with Clerk server APIs (`auth()`, `currentUser()` from `@clerk/nextjs/server`) or official Clerk client hooks/components.
+- Persist and compare ownership using Clerk’s user id (`userId` string), matching schema fields like `decks.userId` in [lib/db/schema.ts](mdc:lib/db/schema.ts).
+- Protect routes with Clerk middleware ([proxy.ts](mdc:proxy.ts)) and Clerk’s sign-in/sign-up flows — do not roll custom gatekeeping that bypasses Clerk.
+
+## Ownership (mandatory)
+
+Users must **only** read or mutate data they own. Never return or change another user’s rows.
+
+- Every query/mutation that touches user-owned data must filter (or join) on the authenticated `userId`.
+- For nested resources (e.g. `cards` via `deckId`), verify ownership through the parent (`decks.userId === auth userId`) before insert/update/delete/read.
+- Treat missing auth as unauthenticated: deny the operation; do not fall back to “all rows” or client-supplied user ids as trust.
+
+```typescript
+// ❌ BAD — no ownership check; trusts client or loads any id
+const deck = await db.query.decks.findFirst({
+  where: eq(decks.id, deckId),
+});
+
+// ✅ GOOD — scoped to the signed-in Clerk user
+import { auth } from "@clerk/nextjs/server";
+import { and, eq } from "drizzle-orm";
+
+const { userId } = await auth();
+if (!userId) throw new Error("Unauthorized");
+
+const deck = await db.query.decks.findFirst({
+  where: and(eq(decks.id, deckId), eq(decks.userId, userId)),
+});
+```
+
+## Do not
+
+- Accept `userId` (or similar) from the client body/query as the source of truth — always take it from Clerk `auth()` / `currentUser()`
+- List, update, or delete by primary key alone without an ownership constraint
+- Use a different auth library alongside or instead of Clerk for app identity
